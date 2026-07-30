@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BU Contact QR Card</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bu-red: #CC0000;
+    --bu-dark: #1a1a1a;
+    --bg: #f7f7f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--bu-dark);
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    max-width: 420px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .header {
+    background: var(--bu-red);
+    color: #fff;
+    padding: 20px 24px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .header p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    opacity: 0.9;
+  }
+  .content {
+    padding: 24px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    margin: 14px 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  label:first-of-type { margin-top: 0; }
+  input {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--bu-red);
+  }
+  .qr-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 22px 0 6px;
+    padding: 16px;
+    background: #fafafa;
+    border-radius: 10px;
+  }
+  #qrcode {
+    line-height: 0;
+  }
+  .hint {
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    margin: 0 0 4px;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button {
+    flex: 1;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--bu-red);
+    color: #fff;
+  }
+  .btn-secondary {
+    background: #eee;
+    color: var(--bu-dark);
+  }
+  button:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>Boston University</h1>
+      <p>Contact QR Card</p>
+    </div>
+    <div class="content">
+      <label for="name">Full Name</label>
+      <input id="name" value="Wendell Seale" />
+
+      <label for="title">Title / Role</label>
+      <input id="title" placeholder="e.g. Graduate Student" />
+
+      <label for="dept">Department</label>
+      <input id="dept" placeholder="e.g. Questrom School of Business" />
+
+      <label for="email">BU Email</label>
+      <input id="email" value="wseale@bu.edu" />
+
+      <label for="phone">Phone (optional)</label>
+      <input id="phone" placeholder="e.g. 617-555-0100" />
+
+      <div class="qr-wrap">
+        <div id="qrcode"></div>
+      </div>
+      <p class="hint">Scan to save this contact directly to your phone</p>
+
+      <div class="actions">
+        <button class="btn-primary" onclick="downloadQR()">Download PNG</button>
+        <button class="btn-secondary" onclick="renderQR()">Update QR</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+let qr = null;
+
+function buildVCard() {
+  const name = document.getElementById('name').value.trim();
+  const title = document.getElementById('title').value.trim();
+  const dept = document.getElementById('dept').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+
+  const nameParts = name.split(' ');
+  const first = nameParts[0] || '';
+  const last = nameParts.slice(1).join(' ') || '';
+
+  let vcard = 'BEGIN:VCARD\nVERSION:3.0\n';
+  vcard += `N:${last};${first};;;\n`;
+  vcard += `FN:${name}\n`;
+  if (title) vcard += `TITLE:${title}\n`;
+  vcard += `ORG:Boston University${dept ? ';' + dept : ''}\n`;
+  if (email) vcard += `EMAIL;TYPE=INTERNET:${email}\n`;
+  if (phone) vcard += `TEL;TYPE=CELL:${phone}\n`;
+  vcard += 'END:VCARD';
+  return vcard;
+}
+
+function renderQR() {
+  const container = document.getElementById('qrcode');
+  container.innerHTML = '';
+  qr = new QRCode(container, {
+    text: buildVCard(),
+    width: 220,
+    height: 220,
+    colorDark: '#1a1a1a',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+function downloadQR() {
+  const canvas = document.querySelector('#qrcode canvas');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  const name = document.getElementById('name').value.trim().replace(/\s+/g, '_') || 'contact';
+  link.download = `${name}_BU_QR.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+window.addEventListener('DOMContentLoaded', renderQR);
+</script>
+</body>
+</html>
